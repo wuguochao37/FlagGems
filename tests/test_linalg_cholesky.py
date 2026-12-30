@@ -39,7 +39,8 @@ def test_linalg_cholesky(shape, dtype):
     A = A.to(flag_gems.device)
 
     # Reference on CPU (NPU native cholesky crashes on edge cases).
-    ref_out = torch.linalg.cholesky(A.cpu()).to(flag_gems.device)
+    # Keep it on CPU: gems_assert_close moves res to CPU when TO_CPU/ref is CPU.
+    ref_out = torch.linalg.cholesky(A.cpu())
 
     with flag_gems.use_gems():
         res_out = torch.ops.aten.linalg_cholesky(A)
@@ -66,7 +67,7 @@ def test_linalg_cholesky_upper(shape, dtype):
     A = B @ B.transpose(-2, -1) + torch.eye(n, dtype=dtype) * 0.1
     A = A.to(flag_gems.device)
 
-    ref_out = torch.linalg.cholesky(A.cpu(), upper=True).to(flag_gems.device)
+    ref_out = torch.linalg.cholesky(A.cpu(), upper=True)
 
     with flag_gems.use_gems():
         res_out = torch.ops.aten.linalg_cholesky(A, upper=True)
@@ -93,7 +94,7 @@ def test_linalg_cholesky_batch(shape, dtype):
     A = B @ B.transpose(-2, -1) + torch.eye(n, dtype=dtype) * 0.1
     A = A.to(flag_gems.device)
 
-    ref_out = torch.linalg.cholesky(A.cpu()).to(flag_gems.device)
+    ref_out = torch.linalg.cholesky(A.cpu())
 
     with flag_gems.use_gems():
         res_out = torch.ops.aten.linalg_cholesky(A)
