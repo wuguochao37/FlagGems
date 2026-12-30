@@ -83,9 +83,16 @@ def test_special_shifted_chebyshev_polynomial_w(shape, dtype):
     # Reference: spliced from basic ops, computed in float64 on device to
     # keep the reference well above fp32 ulp noise, then rounded to fp32.
     # No CPU fallback involved, no dispatch registration (no use_gems conflict).
-    ref_out = npu_shifted_chebyshev_polynomial_w(
-        inp1.to(torch.float64), inp2.to(torch.float64)
-    ).to(torch.float32)
+    if utils.TO_CPU:
+        # In --ref cpu mode keep the reference on CPU so gems_assert_close
+        # does not compare a CPU-converted result against an NPU reference.
+        ref_out = npu_shifted_chebyshev_polynomial_w(
+            inp1.cpu().to(torch.float64), inp2.cpu().to(torch.float64)
+        ).to(torch.float32)
+    else:
+        ref_out = npu_shifted_chebyshev_polynomial_w(
+            inp1.to(torch.float64), inp2.to(torch.float64)
+        ).to(torch.float32)
 
     with flag_gems.use_gems():
         res_out = torch.special.shifted_chebyshev_polynomial_w(inp1, inp2)
