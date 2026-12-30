@@ -341,7 +341,7 @@ def hc_split_sinkhorn(
     assert hc_scale.shape == (3,)
     assert hc_base.shape == (mix_hc,)
 
-    if mixes.device.type == "cuda" and eps == 1e-6 and hc_mult >= 1:
+    if mixes.device.type in ("cuda", "npu") and eps == 1e-6 and hc_mult >= 1:
         outer_shape = mixes.shape[:-1]
         mixes_flat = mixes.reshape(-1, mix_hc).contiguous()
         num_tokens = mixes_flat.shape[0]

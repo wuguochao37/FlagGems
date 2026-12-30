@@ -18,17 +18,25 @@ import torch
 import triton
 import triton.language as tl
 
+from flag_gems.runtime import device as _runtime_device
+
 logger = logging.getLogger(__name__)
+
+_HC_HEAD_CONFIGS = [
+    triton.Config({"BLOCK_H": 512}, num_warps=4, num_stages=2),
+    triton.Config({"BLOCK_H": 1024}, num_warps=4, num_stages=2),
+    triton.Config({"BLOCK_H": 1024}, num_warps=8, num_stages=2),
+    triton.Config({"BLOCK_H": 2048}, num_warps=8, num_stages=2),
+    triton.Config({"BLOCK_H": 2048}, num_warps=8, num_stages=3),
+]
+if _runtime_device.vendor_name == "ascend":
+    # The 4 residual + 16 fn fp32 loads per iteration overflow the Ascend UB
+    # for BLOCK_H >= 1024 once loop pipelining is enabled.
+    _HC_HEAD_CONFIGS = [c for c in _HC_HEAD_CONFIGS if c.kwargs["BLOCK_H"] <= 512]
 
 
 @triton.autotune(
-    configs=[
-        triton.Config({"BLOCK_H": 512}, num_warps=4, num_stages=2),
-        triton.Config({"BLOCK_H": 1024}, num_warps=4, num_stages=2),
-        triton.Config({"BLOCK_H": 1024}, num_warps=8, num_stages=2),
-        triton.Config({"BLOCK_H": 2048}, num_warps=8, num_stages=2),
-        triton.Config({"BLOCK_H": 2048}, num_warps=8, num_stages=3),
-    ],
+    configs=_HC_HEAD_CONFIGS,
     key=["H", "HC"],
 )
 @triton.jit
@@ -204,9 +212,9 @@ def hc_head_fused_kernel(
     assert out.shape == (num_tokens, hidden_size)
     assert out.dtype == hs_flat.dtype
 
-    if hs_flat.device.type != "cuda":
+    if hs_flat.device.type not in ("cuda", "npu"):
         raise NotImplementedError(
-            f"hc_head_fused_kernel requires a cuda device, got {hs_flat.device.type}"
+            f"hc_head_fused_kernel requires an accelerator device, got {hs_flat.device.type}"
         )
 
     H = hidden_size
