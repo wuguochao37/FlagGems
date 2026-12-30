@@ -448,7 +448,11 @@ def randperm(
 
     if device is None:
         device = torch.device(device_.name)
-    in_range = torch.arange(n, dtype=dtype, device=device)
+    if dtype == torch.int16:
+        # aclnnArange does not support int16; build in int32 and cast down.
+        in_range = torch.arange(n, dtype=torch.int32, device=device).to(dtype)
+    else:
+        in_range = torch.arange(n, dtype=dtype, device=device)
 
     u8max = 2**8
     u16max = 2**16
