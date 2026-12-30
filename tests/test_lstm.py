@@ -99,10 +99,8 @@ def test_lstm(
             batch_first,
         )
 
-    ref_out = ref_out.to(flag_gems.device)
-    ref_hn = ref_hn.to(flag_gems.device)
-    ref_cn = ref_cn.to(flag_gems.device)
-
+    # Keep CPU references on CPU: gems_assert_close moves res to CPU when
+    # TO_CPU (--ref cpu) or ref is on CPU.
     res_out = res_out.to(flag_gems.device)
     res_hn = res_hn.to(flag_gems.device)
     res_cn = res_cn.to(flag_gems.device)
