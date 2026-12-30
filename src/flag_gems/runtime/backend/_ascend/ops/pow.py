@@ -155,7 +155,11 @@ def _accurate_powf(x, y):
 )
 @triton.jit
 def pow_func(x, exponent):
-    return _pow(x.to(tl.float32), exponent.to(tl.float32))
+    # Both operands are promoted to fp32 before calling the accurate pow. CANN
+    # only dispatches symmetric dtype pairs such as (fp32, fp32), so casting
+    # only the base while leaving a fp16/bf16 exponent untouched makes
+    # compilation fail with a KeyError. See issue #2842.
+    return _accurate_powf(x.to(tl.float32), exponent.to(tl.float32))
 
 
 def pow_tensor_tensor(A, exponent):
@@ -177,7 +181,8 @@ def pow_tensor_tensor_(A, exponent):
 )
 @triton.jit
 def pow_func_tensor_scalar(x, exponent):
-    return _pow(x.to(tl.float32), exponent.to(tl.float32))
+    # See comment in pow_func(): the exponent must be promoted to fp32 too.
+    return _accurate_powf(x.to(tl.float32), exponent.to(tl.float32))
 
 
 def pow_tensor_scalar(A, exponent):
@@ -199,7 +204,8 @@ def pow_tensor_scalar_(A, exponent):
 )
 @triton.jit
 def pow_func_scalar_tensor(x, exponent):
-    return _pow(x.to(tl.float32), exponent.to(tl.float32))
+    # See comment in pow_func(): the exponent must be promoted to fp32 too.
+    return _accurate_powf(x.to(tl.float32), exponent.to(tl.float32))
 
 
 def pow_scalar(A, exponent):
